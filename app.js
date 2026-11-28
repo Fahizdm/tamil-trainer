@@ -1,6 +1,6 @@
 'use strict';
 (function(){
-const $=id=>document.getElementById(id), DAY=86400000, KEY='tamil-progress-v2', LEGACY='tamil-progress-v1', SESSION='tamil-session-v2', VERSION='2.0.0';
+const $=id=>document.getElementById(id), DAY=86400000, KEY='tamil-progress-v2', LEGACY='tamil-progress-v1', SESSION='tamil-session-v2', VERSION='2.0.1';
 const cards=window.DECKS.flatMap((d,i)=>d.cards.map((c,j)=>({id:i+':'+j,q:c[0],a:c[1]}))), byId=new Map(cards.map(c=>[c.id,c])), lessons=window.LESSONS;
 let state={progress:{},completed:{},session:null},storageOK=false,db=null,session=null,revealed=false,graded=false,initialized=false;
 function parse(s){try{return JSON.parse(s||'null')}catch(e){return null}}
@@ -9,7 +9,7 @@ function readLocal(){try{const s=parse(localStorage.getItem(KEY)),old=parse(loca
 function merge(other){if(!other||!validProgress(other.progress))return;for(const [id,p] of Object.entries(other.progress)){const c=state.progress[id];if(!c||(p.updated||0)>(c.updated||0)||(!(p.updated||c.updated)&&p.attempts>c.attempts))state.progress[id]=p}state.completed=Object.assign({},other.completed||{},state.completed);if(!state.session&&other.session)state.session=other.session}
 function status(){ $('saveStatus').textContent=storageOK?'Progress saved on this device':db?'Local backup database available':'Storage unavailable — export a backup'; }
 function save(){if(!initialized)return;state.session=session;try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=!!localStorage.getItem(KEY)}catch(e){storageOK=false}if(db){try{const tx=db.transaction('data','readwrite');tx.objectStore('data').put(JSON.stringify(state),'state');tx.onerror=()=>{if(!storageOK)$('saveStatus').textContent='Save failed — export a backup'}}catch(e){}}status()}
-function openDB(){return new Promise(resolve=>{try{let r=indexedDB.open('tamil-trainer-progress',1);r.onupgradeneeded=()=>r.result.createObjectStore('data');r.onerror=()=>resolve();r.onsuccess=()=>{db=r.result;let q=db.transaction('data').objectStore('data').get('state');q.onsuccess=()=>{merge(parse(q.result));resolve()};q.onerror=()=>resolve()}}catch(e){resolve()}})}
+function openDB(){return new Promise(resolve=>{let settled=false;const done=()=>{if(!settled){settled=true;resolve()}};setTimeout(done,1800);try{let r=indexedDB.open('tamil-trainer-progress',1);r.onupgradeneeded=()=>r.result.createObjectStore('data');r.onerror=done;r.onblocked=done;r.onsuccess=()=>{db=r.result;let q=db.transaction('data').objectStore('data').get('state');q.onsuccess=()=>{if(!settled)merge(parse(q.result));done()};q.onerror=done}}catch(e){done()}})}
 const el=(tag,t,cls)=>{let e=document.createElement(tag);if(t!==undefined)e.textContent=t;if(cls)e.className=cls;return e};
 function btn(t,f,cls){const b=el('button',t,cls);b.onclick=f;return b}
 function known(id){return (state.progress[id]?.streak||0)>0}
