@@ -1,6 +1,6 @@
 'use strict';
 (function(){
-const $=id=>document.getElementById(id), DAY=86400000, KEY='tamil-progress-v2', LEGACY='tamil-progress-v1', SESSION='tamil-session-v2', VERSION='2.1.0';
+const $=id=>document.getElementById(id), DAY=86400000, KEY='tamil-progress-v2', LEGACY='tamil-progress-v1', SESSION='tamil-session-v2', VERSION='2.1.1';
 const cards=window.DECKS.flatMap((d,i)=>d.cards.map((c,j)=>({id:i+':'+j,q:c[0],a:c[1]}))), byId=new Map(cards.map(c=>[c.id,c])), lessons=window.LESSONS;
 let state={progress:{},completed:{},excluded:{},session:null},storageOK=false,db=null,session=null,revealed=false,graded=false,initialized=false;
 function parse(s){try{return JSON.parse(s||'null')}catch(e){return null}}
