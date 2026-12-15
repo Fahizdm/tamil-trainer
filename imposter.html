@@ -5,7 +5,22 @@ let stage="home",cat="all",hint=true,p=1,im=new Set(),imposterCount=1,w=[],k="",
 const esc=x=>String(x).replace(/[&<>"\x27]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","\x27":"&#39;"}[c]));
 const players=()=>Array.from({length:count},(_,i)=>i+1),playerName=n=>esc(names[n-1].trim()||("Player "+n+" / வீரர் "+n));
 
-function start(){let pool=Object.entries(bank).filter(([key])=>cat==="all"||cat===key).flatMap(([key,ws])=>ws.map(word=>({key,word})));let fresh=pool.filter(x=>!used.has(x.word[0]));if(!fresh.length){pool.forEach(x=>used.delete(x.word[0]));fresh=pool}let x=fresh[rand(fresh.length)];w=x.word;k=x.key;used.add(w[0]);im=new Set();let candidates=players();while(im.size<imposterCount){im.add(candidates.splice(rand(candidates.length),1)[0])}first=rand(count)+1;p=1;seen=visible=false;vote.clear();round++;stage="role";render()}
+let roleHistory=[],rosterKey="",previous=new Set();
+function chooseImposters(){
+ const key=JSON.stringify([count,...names.slice(0,count).map(x=>x.trim())]);
+ if(key!==rosterKey){rosterKey=key;roleHistory=Array(count).fill(0);previous=new Set()}
+ const chosen=new Set();
+ while(chosen.size<imposterCount){
+  let available=players().filter(n=>!chosen.has(n));
+  const fresh=available.filter(n=>!previous.has(n));
+  if(fresh.length)available=fresh;
+  const min=Math.min(...available.map(n=>roleHistory[n-1]));
+  const tied=available.filter(n=>roleHistory[n-1]===min);
+  const n=tied[rand(tied.length)];chosen.add(n);roleHistory[n-1]++;
+ }
+ previous=new Set(chosen);return chosen;
+}
+function start(){let pool=Object.entries(bank).filter(([key])=>cat==="all"||cat===key).flatMap(([key,ws])=>ws.map(word=>({key,word})));let fresh=pool.filter(x=>!used.has(x.word[0]));if(!fresh.length){pool.forEach(x=>used.delete(x.word[0]));fresh=pool}let x=fresh[rand(fresh.length)];w=x.word;k=x.key;used.add(w[0]);im=chooseImposters();first=rand(count)+1;p=1;seen=visible=false;vote.clear();round++;stage="role";render()}
 const btn=(label,a,primary=false,disabled=false)=>'<button data-a="'+a+'" class="'+(primary?'primary':'')+'" '+(disabled?'disabled':'')+'>'+label+'</button>';
 const won=()=>vote.size===im.size&&[...vote].every(n=>im.has(n));
 const palette=[["#df5148","#a9312c"],["#078ac4","#07618e"],["#438d32","#2c6721"],["#a36a06","#795004"],["#8953c1","#60358e"],["#008b82","#00645e"]];
